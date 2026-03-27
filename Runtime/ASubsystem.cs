@@ -7,7 +7,7 @@ namespace SystemCoreSystem
     public abstract class ASubsystem : MonoBehaviour
     {
         public bool IsInitialized { get; private set; }
-        private static Action m_onSystemInitialized;
+        private Action m_onSystemInitialized;
 
         /// <summary>
         /// This is where we should load assets and initially setup the subsystem.

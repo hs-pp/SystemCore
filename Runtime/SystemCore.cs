@@ -37,21 +37,38 @@ namespace SystemCoreSystem
         {
             if (Instance)
             {
+                Destroy(gameObject);
                 return;
             }
             
             Instance = this;
             CollectSubsystemTypes();
             CreateSubsystemContainers();
-            
-            await Datastores.InitializePipelines();
-            _ = CreateKeySystems();
+
+            try
+            {
+                await Datastores.InitializePipelines();
+                await CreateKeySystems();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex);
+            }
         }
 
         public void OnDestroy()
         {
-            // _ = DestroyGameSystems();
-            // _ = DestroyKeySystems();
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
+            m_keySystemsInitialized = false;
+            m_gameSystemsInitialized = false;
+            m_toCallWhenKeySystemsInitialized = null;
+            m_toCallWhenGameSystemInitialized = null;
+            m_keySystems.Clear();
+            m_gameSystems.Clear();
         }
 
         private void CreateSubsystemContainers()
@@ -65,6 +82,9 @@ namespace SystemCoreSystem
 
         private void CollectSubsystemTypes()
         {
+            m_keySystemTypes.Clear();
+            m_gameSystemTypes.Clear();
+
             IEnumerable<Type> subsystemTypes = AppDomain.CurrentDomain.GetAssemblies()
                 .SelectMany(assembly => assembly.GetTypes())
                 .Where(x => typeof(ASubsystem).IsAssignableFrom(x) && !x.IsAbstract && x.IsClass);
@@ -84,7 +104,11 @@ namespace SystemCoreSystem
         private async Task CreateKeySystems()
         {
             m_keySystemsInitialized = false;
-            m_keySystems.Clear();
+
+            if (m_keySystems.Count > 0)
+            {
+                await DestroyKeySystems();
+            }
             
             List<Task> initTasks = new();
             foreach (Type keySystemType in m_keySystemTypes)
@@ -115,6 +139,11 @@ namespace SystemCoreSystem
         public async Task CreateGameSystems()
         {
             m_gameSystemsInitialized = false;
+
+            if (m_gameSystems.Count > 0)
+            {
+                await DestroyGameSystems();
+            }
             
             List<Task> initTasks = new();
             foreach (Type gameSystemType in m_gameSystemTypes)
@@ -141,6 +170,8 @@ namespace SystemCoreSystem
 
         private async Task DestroyKeySystems()
         {
+            m_keySystemsInitialized = false;
+
             List<Task> deinitTasks = new();
             foreach (AKeySystem subsystem in m_keySystems.Values)
             {
@@ -159,6 +190,8 @@ namespace SystemCoreSystem
 
         public async Task DestroyGameSystems()
         {
+            m_gameSystemsInitialized = false;
+
             List<Task> deinitTasks = new();
             foreach (AGameSystem subsystem in m_gameSystems.Values)
             {
@@ -195,8 +228,15 @@ namespace SystemCoreSystem
             return (T)system;
         }
 
-        public static async void ResetKeySystems()
+        public static async Task ResetKeySystems()
         {
+            if (Instance == null)
+            {
+                return;
+            }
+
+            m_keySystemsInitialized = false;
+
             List<Task> deinitTasks = new();
             foreach (AKeySystem subsystem in m_keySystems.Values)
             {
@@ -204,11 +244,23 @@ namespace SystemCoreSystem
             }
 
             await Task.WhenAll(deinitTasks);
+
+            List<Task> initTasks = new();
+            foreach (AKeySystem subsystem in m_keySystems.Values)
+            {
+                initTasks.Add(subsystem.Initialize());
+            }
+
+            await Task.WhenAll(initTasks);
             
             foreach (AKeySystem keySystem in m_keySystems.Values)
             {
                 keySystem.OnAfterInitialized();
             }
+
+            m_keySystemsInitialized = true;
+            m_toCallWhenKeySystemsInitialized?.Invoke();
+            m_toCallWhenKeySystemsInitialized = null;
         }
 
         public static void OnKeySystemsInitializedOrImmediate(Action toCall)
