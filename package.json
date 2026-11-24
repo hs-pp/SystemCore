@@ -1,8 +1,8 @@
 {
   "name": "com.hspp.systemcore",
   "displayName": "SystemCore",
-  "version": "1.0.0",
-  "unity": "6000.0",
+  "version": "1.0.2",
+  "unity": "6000.4",
   "description": "",
   "keywords": [
     "unity",

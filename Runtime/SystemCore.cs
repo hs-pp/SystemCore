@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using DatastoresDX.Runtime;
 using UnityEngine;
+using UnityEngine.Assemblies;
 
 namespace SystemCoreSystem
 {
@@ -85,7 +86,9 @@ namespace SystemCoreSystem
             m_keySystemTypes.Clear();
             m_gameSystemTypes.Clear();
 
-            IEnumerable<Type> subsystemTypes = AppDomain.CurrentDomain.GetAssemblies()
+            string coreName = typeof(ASubsystem).Assembly.GetName().Name;
+            IEnumerable<Type> subsystemTypes = CurrentAssemblies.GetLoadedAssemblies()
+                .Where(a => a.GetName().Name == coreName || a.GetReferencedAssemblies().Any(r => r.Name == coreName))
                 .SelectMany(assembly => assembly.GetTypes())
                 .Where(x => typeof(ASubsystem).IsAssignableFrom(x) && !x.IsAbstract && x.IsClass);
             foreach (Type subsystemType in subsystemTypes)
