@@ -49,6 +49,10 @@ namespace SystemCoreSystem
             try
             {
                 await Datastores.InitializePipelines();
+                if (this == null) // If play mode is stopped during the await, early out.
+                {
+                    return;
+                }
                 await CreateKeySystems();
             }
             catch (Exception ex)
@@ -57,13 +61,33 @@ namespace SystemCoreSystem
             }
         }
 
-        public void OnDestroy()
+        private void OnApplicationQuit()
         {
-            if (Instance == this)
+            if (Instance != this)
             {
-                Instance = null;
+                return;
             }
 
+            m_gameSystemsInitialized = false;
+            m_keySystemsInitialized = false;
+            foreach (AGameSystem subsystem in m_gameSystems.Values)
+            {
+                _ = subsystem.Deinitialize();
+            }
+            foreach (AKeySystem subsystem in m_keySystems.Values)
+            {
+                _ = subsystem.Deinitialize();
+            }
+        }
+
+        public void OnDestroy()
+        {
+            if (Instance != this)
+            {
+                return;
+            }
+
+            Instance = null;
             m_keySystemsInitialized = false;
             m_gameSystemsInitialized = false;
             m_toCallWhenKeySystemsInitialized = null;
@@ -124,6 +148,10 @@ namespace SystemCoreSystem
             }
 
             await Task.WhenAll(initTasks);
+            if (this == null)
+            {
+                return; // Play stopped while a key system was still initializing.
+            }
 
             // Call everyone's OnAfterInitialized()
             foreach (AKeySystem subsystem in m_keySystems.Values)
