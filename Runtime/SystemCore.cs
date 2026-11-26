@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using DatastoresDX.Runtime;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 using UnityEngine.Assemblies;
 
@@ -20,10 +21,15 @@ namespace SystemCoreSystem
         private GameObject m_keySystemContainer;
         private GameObject m_gameSystemContainer;
 
+        // Async inits can still set these after OnDestroy, so reset them between play sessions.
+        [AutoStaticsCleanup]
         private static bool m_keySystemsInitialized = false;
+        [AutoStaticsCleanup]
         private static Action m_toCallWhenKeySystemsInitialized;
 
+        [AutoStaticsCleanup]
         private static bool m_gameSystemsInitialized = false;
+        [AutoStaticsCleanup]
         private static Action m_toCallWhenGameSystemInitialized;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
