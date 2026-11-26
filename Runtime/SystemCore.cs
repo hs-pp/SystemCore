@@ -9,7 +9,7 @@ using UnityEngine.Assemblies;
 
 namespace SystemCoreSystem
 {
-    public class SystemCore : MonoBehaviour
+    public partial class SystemCore : MonoBehaviour
     {
         private static List<Type> m_keySystemTypes = new();
         private static List<Type> m_gameSystemTypes = new();
