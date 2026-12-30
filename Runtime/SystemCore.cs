@@ -232,7 +232,7 @@ namespace SystemCoreSystem
             List<Task> deinitTasks = new();
             foreach (AGameSystem subsystem in m_gameSystems.Values)
             {
-                deinitTasks.Add(subsystem.Deinitialize());
+                deinitTasks.Add(DeinitializeAndLog(subsystem));
             }
 
             await Task.WhenAll(deinitTasks);
@@ -251,6 +251,19 @@ namespace SystemCoreSystem
             }
 
             m_gameSystems.Clear();
+        }
+
+        // Logged, not thrown, so the rest still get destroyed and a new session can start.
+        private static async Task DeinitializeAndLog(ASubsystem subsystem)
+        {
+            try
+            {
+                await subsystem.Deinitialize();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogException(ex, subsystem);
+            }
         }
 
         public static T GetKeySystem<T>() where T : AKeySystem
